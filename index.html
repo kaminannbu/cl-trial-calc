@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLトライアル処方計算</title>
+<meta name="claude:search" content="コンタクトレンズのトライアルレンズ度数と追加矯正（オーバーレフ）から、頂点間距離を換算して最終処方度数を出すスマホ向け計算ページ。乱視の度数と軸も合成でき、眼鏡度数からコンタクト度数への換算モードもある。計算した処方は履歴に追加して一覧で見られる。白地に黒の文字、結果は黄色の帯で大きく表示する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ee);--sub:light-dark(#5b5b57,#a9a9a3);--plane:light-dark(#d8d8d4,#2c2c2a);--line:light-dark(#c4c4bf,#3c3c39);--field:light-dark(#fff,#232322);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.num,select,input,.big{font-family:"Hanken Grotesk","Noto Sans JP",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.1;margin:4px 0 4px;font-weight:700}
+.lead{color:var(--sub);margin:0 0 18px;font-size:15px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--plane);border-radius:10px;padding:4px;gap:4px;margin-bottom:16px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;font-weight:500;cursor:pointer;text-align:center;padding:4px 8px;font-size:15px}
+.seg input:checked+label{background:var(--bg);box-shadow:0 1px 3px #0003}
+.seg input:focus-visible+label{outline:2px solid var(--ink)}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
+legend{font-weight:700;padding:0 0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,.9fr);gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+label.f{display:block;font-size:13px;color:var(--sub)}
+select,input[type=number],input[type=text]{display:block;width:100%;margin-top:4px;min-height:48px;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input[type=text]{font-size:16px;font-family:"Noto Sans JP",system-ui,sans-serif}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.res{background:var(--y);color:#111;border-radius:12px;padding:16px 16px 14px;margin:18px 0 10px}
+.res .cap{font-size:13px;font-weight:500}
+.big{font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.1;margin:4px 0 2px;word-break:keep-all;overflow-wrap:anywhere}
+.big small{font-size:.5em;font-weight:500}
+.res .se{font-size:14px}
+.det{margin:0;padding:0;list-style:none;font-size:14px}
+.det li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.det li span:last-child{font-family:"Hanken Grotesk",system-ui,sans-serif;font-weight:500;text-align:end}
+.notes{font-size:13px;color:var(--sub);margin:10px 0 0;padding-left:1.2em}
+.notes li{margin:3px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font:500 15px "Noto Sans JP",system-ui,sans-serif;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);flex:1 1 180px}
+button.sm{min-height:36px;padding:4px 12px;font-size:13px;border-color:var(--line)}
+h2{font-size:20px;margin:32px 0 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+h2 span{font-size:13px;color:var(--sub);font-weight:400}
+#hist{list-style:none;margin:0;padding:0}
+#hist li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.hmeta{font-size:12px;color:var(--sub)}
+.hrx{font-family:"Hanken Grotesk","Noto Sans JP",sans-serif;font-weight:700;font-size:20px;line-height:1.2}
+.hin{font-size:13px;color:var(--sub)}
+.hmemo{font-size:14px}
+.empty{color:var(--sub);font-size:14px;border-top:1px solid var(--line);padding:12px 0}
+.tag{display:inline-block;background:var(--plane);border-radius:4px;padding:0 6px;margin-right:6px;font-weight:700;color:var(--ink)}
+.confirm{background:var(--plane);border-radius:10px;padding:12px;margin-top:10px;font-size:14px}
+.confirm[hidden],[hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+footer{margin-top:28px;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>CLトライアル処方計算</h1>
+<p class="lead">トライアルレンズと追加矯正から、頂点間距離を換算した処方度数を出します。</p>
+
+<div class="seg" role="radiogroup" aria-label="計算モード">
+  <input type="radio" name="mode" id="m-trial" value="trial" checked><label for="m-trial">トライアル＋追加矯正</label>
+  <input type="radio" name="mode" id="m-glass" value="glass"><label for="m-glass">眼鏡度数から換算</label>
+</div>
+
+<div class="row2">
+  <label class="f">眼<select id="eye"><option value="R">R（右）</option><option value="L">L（左）</option></select></label>
+  <label class="f">頂点間距離<select id="vd"></select></label>
+</div>
+
+<div id="sec-trial">
+  <fieldset>
+    <legend>トライアルレンズ</legend>
+    <div class="row">
+      <label class="f">S（球面）<select id="t-s"></select></label>
+      <label class="f">C（円柱）<select id="t-c"></select></label>
+      <label class="f">AX（軸）<input type="number" id="t-ax" inputmode="numeric" min="1" max="180" value="180"></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>追加矯正（オーバーレフ）</legend>
+    <div class="row">
+      <label class="f">S（球面）<select id="o-s"></select></label>
+      <label class="f">C（円柱）<select id="o-c"></select></label>
+      <label class="f">AX（軸）<input type="number" id="o-ax" inputmode="numeric" min="1" max="180" value="180"></label>
+    </div>
+  </fieldset>
+</div>
+
+<div id="sec-glass" hidden>
+  <fieldset>
+    <legend>眼鏡度数</legend>
+    <div class="row">
+      <label class="f">S（球面）<select id="g-s"></select></label>
+      <label class="f">C（円柱）<select id="g-c"></select></label>
+      <label class="f">AX（軸）<input type="number" id="g-ax" inputmode="numeric" min="1" max="180" value="180"></label>
+    </div>
+  </fieldset>
+</div>
+
+<section class="res" aria-live="polite">
+  <div class="cap">処方CL度数</div>
+  <div class="big" id="rx">−3.00</div>
+  <div class="se" id="rxse"></div>
+</section>
+
+<ul class="det" id="det"></ul>
+<ul class="notes" id="notes"></ul>
+
+<label class="f" style="margin-top:16px">メモ（製品名・BCなど）<input type="text" id="memo" maxlength="60" placeholder="例：2week 8.6"></label>
+<div class="btns">
+  <button class="pri" id="add">この処方を追加</button>
+  <button id="reset">初期値に戻す</button>
+</div>
+
+<h2>追加した処方 <span id="count"></span></h2>
+<ul id="hist"></ul>
+<div class="btns" id="histBtns">
+  <button class="sm" id="copy">一覧をコピー</button>
+  <button class="sm" id="clear">すべて消去</button>
+</div>
+<div class="confirm" id="confirm" hidden>
+  追加した処方をすべて消去します。元に戻せません。
+  <div class="btns"><button id="clearYes" class="pri">消去する</button><button id="clearNo">やめる</button></div>
+</div>
+
+<footer>計算式：角膜面の度数 F′ = F ÷ (1 − d × F)（d は頂点間距離をメートルで）。乱視は強主経線・弱主経線をそれぞれ換算し、トライアルと合成しています。履歴はこの端末のブラウザだけに保存されます。最終的な処方は装用状態と視力で確認してください。</footer>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='cl-trial-history-v1';
+const fmt=v=>{const r=Math.round(v*100)/100;if(Math.abs(r)<0.005)return '±0.00';return (r>0?'+':'−')+Math.abs(r).toFixed(2)};
+const fmtA=v=>{const r=Math.round(v*100)/100;if(Math.abs(r)<0.005)return '0.00';return (r>0?'+':'-')+Math.abs(r).toFixed(2)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function opts(id,a,b,st,def){
+  const n=Math.round((b-a)/st);let h='';
+  for(let i=0;i<=n;i++){const v=+(a+i*st).toFixed(2);h+=`<option value="${v}"${Math.abs(v-def)<1e-9?' selected':''}>${fmt(v)}</option>`}
+  $(id).innerHTML=h;
+}
+const DEF={'t-s':-3,'t-c':0,'o-s':0,'o-c':0,'g-s':-3,'g-c':0,vd:12};
+opts('t-s',10,-20,-0.25,DEF['t-s']);
+opts('t-c',0,-6,-0.25,0);
+opts('o-s',10,-10,-0.25,0);
+opts('o-c',0,-6,-0.25,0);
+opts('g-s',20,-20,-0.25,DEF['g-s']);
+opts('g-c',0,-6,-0.25,0);
+{let h='';for(let v=8;v<=16;v++)h+=`<option value="${v}"${v===12?' selected':''}>${v} mm</option>`;$('vd').innerHTML=h}
+
+// 頂点間距離換算（眼鏡面→角膜面）
+const vx=(F,d)=>F/(1-d*F);
+const vSC=(s,d)=>{const a=vx(s.S,d),b=vx(s.S+s.C,d);return {S:a,C:b-a,A:s.A}};
+const toPV=s=>{const r=s.A*Math.PI/90;return {M:s.S+s.C/2,J0:-(s.C/2)*Math.cos(r),J45:-(s.C/2)*Math.sin(r)}};
+const fromPV=p=>{let C=-2*Math.hypot(p.J0,p.J45),A=180;if(Math.abs(C)<1e-6)C=0;else{A=Math.atan2(p.J45,p.J0)*90/Math.PI;if(A<=0)A+=180}return {S:p.M-C/2,C,A}};
+const r25=v=>Math.round(v*4+1e-9)/4;
+const r50=v=>Math.round(v*2+1e-9)/2;
+const ax=v=>{let a=Math.round(v)%180;return a<=0?a+180:a};
+const ax10=v=>{let a=Math.round(v/10)*10%180;return a<=0?a+180:a};
+const readAx=id=>{let v=parseFloat($(id).value);if(!isFinite(v))v=180;return ((v%180)+180)%180||180};
+const sc=p=>({S:+$(p+'-s').value,C:+$(p+'-c').value,A:readAx(p+'-ax')});
+const rxText=(S,C,A,u)=>{const f=u?fmtA:fmt;return C===0?`${f(S)}`:`${f(S)} / ${f(C)} × ${A}`};
+
+let last=null;
+function mode(){return $('m-glass').checked?'glass':'trial'}
+
+function calc(){
+  const m=mode(),d=+$('vd').value/1000;
+  $('sec-trial').hidden=m!=='trial';$('sec-glass').hidden=m!=='glass';
+  let raw,det=[],notes=[],input;
+  if(m==='trial'){
+    const t=sc('t'),o=sc('o'),oc=vSC(o,d);
+    const pt=toPV(t),po=toPV(oc);
+    raw=fromPV({M:pt.M+po.M,J0:pt.J0+po.J0,J45:pt.J45+po.J45});
+    const oMax=Math.max(Math.abs(o.S),Math.abs(o.S+o.C));
+    det.push(['トライアル',rxText(t.S,t.C,ax(t.A))]);
+    det.push(['追加矯正（入力）',rxText(o.S,o.C,ax(o.A))]);
+    det.push(['追加矯正（角膜面換算）',oc.C===0||Math.abs(oc.C)<1e-9?fmt(oc.S):`${fmt(oc.S)} / ${fmt(oc.C)} × ${ax(oc.A)}`]);
+    if(oMax>0&&oMax<4){const df=Math.max(Math.abs(vx(o.S,d)-o.S),Math.abs(vx(o.S+o.C,d)-(o.S+o.C)));if(df>=0.01)notes.push(`追加矯正は±4.00D未満なので、換算による差はわずかです（最大 ${df.toFixed(2)}D）。`)}
+    if(t.C!==0)notes.push('乱視用トライアルが回転している場合は、回転分を補正した軸で入力してください。');
+    input={t:rxText(t.S,t.C,ax(t.A),1),o:rxText(o.S,o.C,ax(o.A),1)};
+  }else{
+    const g=sc('g');raw=vSC(g,d);
+    const gMax=Math.max(Math.abs(g.S),Math.abs(g.S+g.C));
+    det.push(['眼鏡度数',rxText(g.S,g.C,ax(g.A))]);
+    if(gMax<4)notes.push('±4.00D未満は、一般に頂点間距離の補正をしなくてよい範囲です。');
+    input={g:rxText(g.S,g.C,ax(g.A),1)};
+  }
+  const S=r25(raw.S),C=r25(raw.C),A=C===0?180:ax(raw.A);
+  det.push(['計算値（丸め前）',Math.abs(raw.C)<0.005?fmt(raw.S):`${fmt(raw.S)} / ${fmt(raw.C)} × ${Math.round(raw.A)}`]);
+  const se=r25(raw.S+raw.C/2);
+  $('rx').innerHTML=C===0?esc(fmt(S)):`${esc(fmt(S))} <small>/</small> ${esc(fmt(C))} <small>× ${A}</small>`;
+  $('rxse').textContent=C!==0?`球面レンズで合わせるなら（等価球面）${fmt(se)}`:'0.25D刻みに丸めています';
+  if(Math.abs(S)>6)notes.push(`6.00Dを超える度数は0.50D刻みの製品が多いです。0.50D刻みなら ${fmt(r50(raw.S))}。`);
+  if(C!==0&&A%10!==0)notes.push(`乱視用は軸が10°刻みの製品が多いです。近い軸は ${ax10(raw.A)}°。`);
+  $('det').innerHTML=det.map(([k,v])=>`<li><span>${esc(k)}</span><span>${esc(v)}</span></li>`).join('');
+  $('notes').innerHTML=notes.map(n=>`<li>${esc(n)}</li>`).join('');
+  last={m,eye:$('eye').value,vd:+$('vd').value,input,rx:rxText(S,C,A,1),se:C!==0?fmtA(se):''};
+}
+
+let hist=[];
+try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}};
+const when=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const inLine=h=>h.m==='trial'?`トライアル ${h.input.t} ＋ 追加 ${h.input.o}`:`眼鏡 ${h.input.g}`;
+function renderHist(){
+  $('count').textContent=hist.length?`${hist.length}件`:'';
+  $('histBtns').hidden=!hist.length;
+  $('hist').innerHTML=hist.length?hist.map(h=>`<li><div><div class="hmeta"><span class="tag">${esc(h.eye)}</span>${esc(when(h.t))}・VD ${esc(h.vd)}mm</div><div class="hrx">${esc(h.rx)}</div><div class="hin">${esc(inLine(h))}${h.se?`（等価球面 ${esc(h.se)}）`:''}</div>${h.memo?`<div class="hmemo">${esc(h.memo)}</div>`:''}</div><button class="sm" data-del="${esc(h.id)}" aria-label="この処方を削除">削除</button></li>`).join(''):'';
+  if(!hist.length)$('hist').innerHTML='<li class="empty" style="display:block">まだありません。上の「この処方を追加」で一覧に入ります。</li>';
+}
+let tt;
+const toast=s=>{const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)};
+
+document.addEventListener('input',calc);
+document.addEventListener('change',calc);
+$('add').addEventListener('click',()=>{calc();hist.unshift({...last,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),memo:$('memo').value.trim()});save();renderHist();$('memo').value='';toast('追加しました')});
+$('hist').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;hist=hist.filter(h=>h.id!==id);save();renderHist()});
+$('reset').addEventListener('click',()=>{for(const k in DEF)$(k).value=String(DEF[k]);for(const k of['t-ax','o-ax','g-ax'])$(k).value='180';calc();toast('初期値に戻しました')});
+$('clear').addEventListener('click',()=>{$('confirm').hidden=false});
+$('clearNo').addEventListener('click',()=>{$('confirm').hidden=true});
+$('clearYes').addEventListener('click',()=>{hist=[];save();renderHist();$('confirm').hidden=true;toast('消去しました')});
+$('copy').addEventListener('click',async()=>{
+  const txt=hist.map(h=>`${when(h.t)} ${h.eye} CL ${h.rx}${h.se?`（等価球面 ${h.se}）`:''} / ${inLine(h)} / VD ${h.vd}mm${h.memo?' / '+h.memo:''}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(e){toast('コピーできませんでした')}
+});
+addEventListener('claude:export',e=>e.detail.setRows('#hist',hist.map(h=>({'日時':when(h.t),'眼':h.eye,'処方CL度数':h.rx,'等価球面':h.se,'入力':inLine(h),'頂点間距離':h.vd+'mm','メモ':h.memo||''}))));
+calc();renderHist();
+window.__test={vx,vSC,toPV,fromPV,r25};
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
