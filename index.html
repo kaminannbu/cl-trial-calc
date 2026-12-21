@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CLトライアル処方計算</title>
-<meta name="claude:search" content="コンタクトレンズのトライアルレンズ度数と追加矯正（オーバーレフ）から、頂点間距離を換算して最終処方度数を出すスマホ向け計算ページ。乱視の度数と軸も合成でき、眼鏡度数からコンタクト度数への換算モードもある。計算した処方は履歴に追加して一覧で見られる。白地に黒の文字、結果は黄色の帯で大きく表示する。">
+<title>CLトライアル度数計算</title>
+<meta name="claude:search" content="コンタクトレンズのトライアルレンズ度数と追加矯正（オーバーレフ）から、頂点間距離を換算してコンタクトレンズ度数の参考値を出すスマホ向け計算ページ。乱視の度数と軸も合成でき、眼鏡度数からコンタクト度数への換算モードもある。計算した度数は一覧に追加して見られる。白地に黒の文字、結果は黄色の帯で大きく表示する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +34,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 .big{font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.1;margin:4px 0 2px;word-break:keep-all;overflow-wrap:anywhere}
 .big small{font-size:.5em;font-weight:500}
 .res .se{font-size:14px}
+.warn{margin:0 0 12px;padding:10px 12px;border-left:4px solid var(--ink);background:var(--plane);font-size:14px;font-weight:500}
 .det{margin:0;padding:0;list-style:none;font-size:14px}
 .det li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
 .det li span:last-child{font-family:"Hanken Grotesk",system-ui,sans-serif;font-weight:500;text-align:end}
@@ -63,8 +64,8 @@ footer{margin-top:28px;font-size:12px;color:var(--sub)}
 </head>
 <body>
 <main>
-<h1>CLトライアル処方計算</h1>
-<p class="lead">トライアルレンズと追加矯正から、頂点間距離を換算した処方度数を出します。</p>
+<h1>CLトライアル度数計算</h1>
+<p class="lead">トライアルレンズと追加矯正から、頂点間距離を換算したCL度数の参考値を出します。</p>
 
 <div class="seg" role="radiogroup" aria-label="計算モード">
   <input type="radio" name="mode" id="m-trial" value="trial" checked><label for="m-trial">トライアル＋追加矯正</label>
@@ -107,32 +108,33 @@ footer{margin-top:28px;font-size:12px;color:var(--sub)}
 </div>
 
 <section class="res" aria-live="polite">
-  <div class="cap">処方CL度数</div>
+  <div class="cap">CL度数（参考値）</div>
   <div class="big" id="rx">−3.00</div>
   <div class="se" id="rxse"></div>
 </section>
+<p class="warn">表示する度数は計算上の参考値です。実際の度数は検査にて決定してください。</p>
 
 <ul class="det" id="det"></ul>
 <ul class="notes" id="notes"></ul>
 
 <label class="f" style="margin-top:16px">メモ（製品名・BCなど）<input type="text" id="memo" maxlength="60" placeholder="例：2week 8.6"></label>
 <div class="btns">
-  <button class="pri" id="add">この処方を追加</button>
+  <button class="pri" id="add">この度数を追加</button>
   <button id="reset">初期値に戻す</button>
 </div>
 
-<h2>追加した処方 <span id="count"></span></h2>
+<h2>追加した度数 <span id="count"></span></h2>
 <ul id="hist"></ul>
 <div class="btns" id="histBtns">
   <button class="sm" id="copy">一覧をコピー</button>
   <button class="sm" id="clear">すべて消去</button>
 </div>
 <div class="confirm" id="confirm" hidden>
-  追加した処方をすべて消去します。元に戻せません。
+  追加した度数をすべて消去します。元に戻せません。
   <div class="btns"><button id="clearYes" class="pri">消去する</button><button id="clearNo">やめる</button></div>
 </div>
 
-<footer>計算式：角膜面の度数 F′ = F ÷ (1 − d × F)（d は頂点間距離をメートルで）。乱視は強主経線・弱主経線をそれぞれ換算し、トライアルと合成しています。履歴はこの端末のブラウザだけに保存されます。最終的な処方は装用状態と視力で確認してください。</footer>
+<footer>計算式：角膜面の度数 F′ = F ÷ (1 − d × F)（d は頂点間距離をメートルで）。乱視は強主経線・弱主経線をそれぞれ換算し、トライアルと合成しています。履歴はこの端末のブラウザだけに保存されます。表示する度数はあくまで参考値です。実際の度数は検査にて決定してください。</footer>
 </main>
 <div id="toast" role="status"></div>
 
@@ -216,8 +218,8 @@ const inLine=h=>h.m==='trial'?`トライアル ${h.input.t} ＋ 追加 ${h.input
 function renderHist(){
   $('count').textContent=hist.length?`${hist.length}件`:'';
   $('histBtns').hidden=!hist.length;
-  $('hist').innerHTML=hist.length?hist.map(h=>`<li><div><div class="hmeta"><span class="tag">${esc(h.eye)}</span>${esc(when(h.t))}・VD ${esc(h.vd)}mm</div><div class="hrx">${esc(h.rx)}</div><div class="hin">${esc(inLine(h))}${h.se?`（等価球面 ${esc(h.se)}）`:''}</div>${h.memo?`<div class="hmemo">${esc(h.memo)}</div>`:''}</div><button class="sm" data-del="${esc(h.id)}" aria-label="この処方を削除">削除</button></li>`).join(''):'';
-  if(!hist.length)$('hist').innerHTML='<li class="empty" style="display:block">まだありません。上の「この処方を追加」で一覧に入ります。</li>';
+  $('hist').innerHTML=hist.length?hist.map(h=>`<li><div><div class="hmeta"><span class="tag">${esc(h.eye)}</span>${esc(when(h.t))}・VD ${esc(h.vd)}mm</div><div class="hrx">${esc(h.rx)}</div><div class="hin">${esc(inLine(h))}${h.se?`（等価球面 ${esc(h.se)}）`:''}</div>${h.memo?`<div class="hmemo">${esc(h.memo)}</div>`:''}</div><button class="sm" data-del="${esc(h.id)}" aria-label="この度数を削除">削除</button></li>`).join(''):'';
+  if(!hist.length)$('hist').innerHTML='<li class="empty" style="display:block">まだありません。上の「この度数を追加」で一覧に入ります。</li>';
 }
 let tt;
 const toast=s=>{const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1600)};
@@ -231,10 +233,10 @@ $('clear').addEventListener('click',()=>{$('confirm').hidden=false});
 $('clearNo').addEventListener('click',()=>{$('confirm').hidden=true});
 $('clearYes').addEventListener('click',()=>{hist=[];save();renderHist();$('confirm').hidden=true;toast('消去しました')});
 $('copy').addEventListener('click',async()=>{
-  const txt=hist.map(h=>`${when(h.t)} ${h.eye} CL ${h.rx}${h.se?`（等価球面 ${h.se}）`:''} / ${inLine(h)} / VD ${h.vd}mm${h.memo?' / '+h.memo:''}`).join('\n');
+  const txt='※参考値です。実際の度数は検査にて決定してください。\n'+hist.map(h=>`${when(h.t)} ${h.eye} CL ${h.rx}${h.se?`（等価球面 ${h.se}）`:''} / ${inLine(h)} / VD ${h.vd}mm${h.memo?' / '+h.memo:''}`).join('\n');
   try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(e){toast('コピーできませんでした')}
 });
-addEventListener('claude:export',e=>e.detail.setRows('#hist',hist.map(h=>({'日時':when(h.t),'眼':h.eye,'処方CL度数':h.rx,'等価球面':h.se,'入力':inLine(h),'頂点間距離':h.vd+'mm','メモ':h.memo||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#hist',hist.map(h=>({'日時':when(h.t),'眼':h.eye,'CL度数（参考値）':h.rx,'等価球面':h.se,'入力':inLine(h),'頂点間距離':h.vd+'mm','メモ':h.memo||''}))));
 calc();renderHist();
 window.__test={vx,vSC,toPV,fromPV,r25};
 }
