@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CLトライアル度数計算</title>
-<meta name="claude:search" content="コンタクトレンズのトライアルレンズ度数と追加矯正（オーバーレフ）から、頂点間距離を換算してコンタクトレンズ度数の参考値を出すスマホ向け計算ページ。乱視の度数と軸も合成でき、眼鏡度数からコンタクト度数への換算モードもある。計算した度数は一覧に追加して見られる。白地に黒の文字、結果は黄色の帯で大きく表示する。">
+<title>頂間距離補正計算アプリ</title>
+<meta name="claude:search" content="頂点間距離補正の計算アプリ。コンタクトレンズのトライアルレンズ度数と追加矯正（オーバーレフ）から、頂点間距離を換算してコンタクトレンズ度数の参考値を出すスマホ向け計算ページ。乱視の度数と軸も合成でき、眼鏡度数からコンタクト度数への換算モードもある。計算した度数は一覧に追加して見られる。白地に黒の文字、結果と等価球面度数は黄色の帯で大きく表示する。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +33,11 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid 
 .res .cap{font-size:13px;font-weight:500}
 .big{font-size:clamp(30px,9vw,46px);font-weight:700;line-height:1.1;margin:4px 0 2px;word-break:keep-all;overflow-wrap:anywhere}
 .big small{font-size:.5em;font-weight:500}
-.res .se{font-size:14px}
+.res .se{font-size:12px;margin-top:2px}
+.sebox{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-top:12px;padding-top:10px;border-top:2px solid #111}
+.sebox .cap{font-size:15px;font-weight:700}
+.sev{font-family:"Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:clamp(28px,8vw,38px);font-weight:700;line-height:1.1}
+.hse{font-weight:700;font-size:16px}
 .warn{margin:0 0 12px;padding:10px 12px;border-left:4px solid var(--ink);background:var(--plane);font-size:14px;font-weight:500}
 .det{margin:0;padding:0;list-style:none;font-size:14px}
 .det li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -64,7 +68,7 @@ footer{margin-top:28px;font-size:12px;color:var(--sub)}
 </head>
 <body>
 <main>
-<h1>CLトライアル度数計算</h1>
+<h1>頂間距離補正計算アプリ</h1>
 <p class="lead">トライアルレンズと追加矯正から、頂点間距離を換算したCL度数の参考値を出します。</p>
 
 <div class="seg" role="radiogroup" aria-label="計算モード">
@@ -110,7 +114,8 @@ footer{margin-top:28px;font-size:12px;color:var(--sub)}
 <section class="res" aria-live="polite">
   <div class="cap">CL度数（参考値）</div>
   <div class="big" id="rx">−3.00</div>
-  <div class="se" id="rxse"></div>
+  <div class="sebox"><span class="cap">等価球面度数</span><span class="sev" id="rxse">−3.00</span></div>
+  <div class="se" id="rxnote"></div>
 </section>
 <p class="warn">表示する度数は計算上の参考値です。実際の度数は検査にて決定してください。</p>
 
@@ -202,23 +207,25 @@ function calc(){
   det.push(['計算値（丸め前）',Math.abs(raw.C)<0.005?fmt(raw.S):`${fmt(raw.S)} / ${fmt(raw.C)} × ${Math.round(raw.A)}`]);
   const se=r25(raw.S+raw.C/2);
   $('rx').innerHTML=C===0?esc(fmt(S)):`${esc(fmt(S))} <small>/</small> ${esc(fmt(C))} <small>× ${A}</small>`;
-  $('rxse').textContent=C!==0?`球面レンズで合わせるなら（等価球面）${fmt(se)}`:'0.25D刻みに丸めています';
+  $('rxse').textContent=fmt(se);
+  $('rxnote').textContent=C!==0?'等価球面 = S＋C÷2。球面レンズで合わせるときの目安です（0.25D刻み）':'0.25D刻みに丸めています';
   if(Math.abs(S)>6)notes.push(`6.00Dを超える度数は0.50D刻みの製品が多いです。0.50D刻みなら ${fmt(r50(raw.S))}。`);
   if(C!==0&&A%10!==0)notes.push(`乱視用は軸が10°刻みの製品が多いです。近い軸は ${ax10(raw.A)}°。`);
   $('det').innerHTML=det.map(([k,v])=>`<li><span>${esc(k)}</span><span>${esc(v)}</span></li>`).join('');
   $('notes').innerHTML=notes.map(n=>`<li>${esc(n)}</li>`).join('');
-  last={m,eye:$('eye').value,vd:+$('vd').value,input,rx:rxText(S,C,A,1),se:C!==0?fmtA(se):''};
+  last={m,eye:$('eye').value,vd:+$('vd').value,input,rx:rxText(S,C,A,1),se:fmtA(se)};
 }
 
 let hist=[];
 try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(hist))hist=[]}catch(e){hist=[]}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}};
 const when=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const seOf=h=>h.se||(h.rx.includes('/')?'':h.rx);
 const inLine=h=>h.m==='trial'?`トライアル ${h.input.t} ＋ 追加 ${h.input.o}`:`眼鏡 ${h.input.g}`;
 function renderHist(){
   $('count').textContent=hist.length?`${hist.length}件`:'';
   $('histBtns').hidden=!hist.length;
-  $('hist').innerHTML=hist.length?hist.map(h=>`<li><div><div class="hmeta"><span class="tag">${esc(h.eye)}</span>${esc(when(h.t))}・VD ${esc(h.vd)}mm</div><div class="hrx">${esc(h.rx)}</div><div class="hin">${esc(inLine(h))}${h.se?`（等価球面 ${esc(h.se)}）`:''}</div>${h.memo?`<div class="hmemo">${esc(h.memo)}</div>`:''}</div><button class="sm" data-del="${esc(h.id)}" aria-label="この度数を削除">削除</button></li>`).join(''):'';
+  $('hist').innerHTML=hist.length?hist.map(h=>`<li><div><div class="hmeta"><span class="tag">${esc(h.eye)}</span>${esc(when(h.t))}・VD ${esc(h.vd)}mm</div><div class="hrx">${esc(h.rx)}</div>${seOf(h)?`<div class="hse">等価球面 ${esc(seOf(h))}</div>`:''}<div class="hin">${esc(inLine(h))}</div>${h.memo?`<div class="hmemo">${esc(h.memo)}</div>`:''}</div><button class="sm" data-del="${esc(h.id)}" aria-label="この度数を削除">削除</button></li>`).join(''):'';
   if(!hist.length)$('hist').innerHTML='<li class="empty" style="display:block">まだありません。上の「この度数を追加」で一覧に入ります。</li>';
 }
 let tt;
@@ -233,10 +240,10 @@ $('clear').addEventListener('click',()=>{$('confirm').hidden=false});
 $('clearNo').addEventListener('click',()=>{$('confirm').hidden=true});
 $('clearYes').addEventListener('click',()=>{hist=[];save();renderHist();$('confirm').hidden=true;toast('消去しました')});
 $('copy').addEventListener('click',async()=>{
-  const txt='※参考値です。実際の度数は検査にて決定してください。\n'+hist.map(h=>`${when(h.t)} ${h.eye} CL ${h.rx}${h.se?`（等価球面 ${h.se}）`:''} / ${inLine(h)} / VD ${h.vd}mm${h.memo?' / '+h.memo:''}`).join('\n');
+  const txt='※参考値です。実際の度数は検査にて決定してください。\n'+hist.map(h=>`${when(h.t)} ${h.eye} CL ${h.rx}${seOf(h)?`（等価球面 ${seOf(h)}）`:''} / ${inLine(h)} / VD ${h.vd}mm${h.memo?' / '+h.memo:''}`).join('\n');
   try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(e){toast('コピーできませんでした')}
 });
-addEventListener('claude:export',e=>e.detail.setRows('#hist',hist.map(h=>({'日時':when(h.t),'眼':h.eye,'CL度数（参考値）':h.rx,'等価球面':h.se,'入力':inLine(h),'頂点間距離':h.vd+'mm','メモ':h.memo||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#hist',hist.map(h=>({'日時':when(h.t),'眼':h.eye,'CL度数（参考値）':h.rx,'等価球面':seOf(h),'入力':inLine(h),'頂点間距離':h.vd+'mm','メモ':h.memo||''}))));
 calc();renderHist();
 window.__test={vx,vSC,toPV,fromPV,r25};
 }
